@@ -6,11 +6,14 @@ const source = readFileSync(new URL("../src/components/competition/CompetitionUI
 const modal = source.split("export function CompetitionLeaderboardModal")[1];
 
 test("competition results use a large personal position and score rather than username rows", () => {
-  assert.match(modal, /<ModalHeader title="MY RANKING"/);
-  assert.match(modal, />YOUR POSITION</);
-  assert.match(modal, /text-\[clamp\(48px,13vw,64px\)\]/);
-  assert.match(modal, /text-\[clamp\(36px,10vw,48px\)\]/);
-  assert.match(modal, />OUT OF 1,000 POINTS</);
+  assert.match(modal, /<ModalHeader title="COMPETITION"/);
+  assert.match(modal, />MY RANKING<\/p>/);
+  assert.doesNotMatch(modal, />YOUR POSITION|OUT OF 1,000 POINTS/);
+  assert.equal((modal.match(/text-\[clamp\(48px,13vw,64px\)\]/g) || []).length, 2, "rank and score should use the same font size");
+  assert.match(modal, /ownRanking\.rank === 1 \? "text-\[#F7D117\]"/);
+  assert.match(modal, /ownRanking\.rank === 2 \? "text-\[#C0C0C0\]"/);
+  assert.match(modal, /ownRanking\.rank === 3 \? "text-\[#CD7F32\]"/);
+  assert.match(modal, /: "text-\[#F5F1E8\]";/);
   assert.doesNotMatch(modal, /TOP 5|LeaderboardRow|LeaderboardHeader|username|topRows/i);
   assert.match(modal, /REPLAY<\/button>/);
 });

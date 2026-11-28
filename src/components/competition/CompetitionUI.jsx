@@ -214,16 +214,20 @@ export function CompetitionLeaderboardModal({ leaderboard, submitState, currentS
   const hasSavedRanking = submitState === "saved" && ownRanking && Number.isInteger(ownRanking.rank) && Number.isFinite(Number(ownRanking.score));
   const position = hasSavedRanking ? `#${ownRanking.rank}` : "—";
   const bestScore = hasSavedRanking ? ownRanking.score : currentScore?.points ?? "—";
+  const positionColour = !hasSavedRanking ? "text-[#F5F1E8]"
+    : ownRanking.rank === 1 ? "text-[#F7D117]"
+    : ownRanking.rank === 2 ? "text-[#C0C0C0]"
+    : ownRanking.rank === 3 ? "text-[#CD7F32]"
+    : "text-[#F5F1E8]";
   const statusMessage = submitState === "submitting" ? "SAVING RESULT..." : submitState === "demo" ? "PREVIEW ONLY — SCORE NOT RECORDED" : "";
   return <ModalFrame label="My matchday ranking">
-    <ModalHeader title="MY RANKING" onClose={onHome} />
+    <ModalHeader title="COMPETITION" onClose={onHome} />
     <div className={`${INNER} flex flex-col items-center justify-center gap-2 px-4 py-4`}>
-      <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">YOUR POSITION</p>
-      <div className="home-copy-bold text-center text-[clamp(48px,13vw,64px)] uppercase leading-none tabular-nums text-[#F7D117]">{position}</div>
+      <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">MY RANKING</p>
+      <div className={`home-copy-bold text-center text-[clamp(48px,13vw,64px)] uppercase leading-none tabular-nums ${positionColour}`}>{position}</div>
       <div className="my-2 h-px w-[75%] bg-[#F5F1E8]/15" />
       <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">{hasSavedRanking ? "BEST SCORE" : "MATCH SCORE"}</p>
-      <div className="home-copy-bold text-center text-[clamp(36px,10vw,48px)] uppercase leading-none tabular-nums text-[#F5F1E8]">{bestScore}</div>
-      <p className="home-copy-bold text-center text-[11px] uppercase tracking-[0.08em] text-[#F5F1E8]/60">OUT OF 1,000 POINTS</p>
+      <div className="home-copy-bold text-center text-[clamp(48px,13vw,64px)] uppercase leading-none tabular-nums text-[#F5F1E8]">{bestScore}</div>
       <p className="home-copy-bold min-h-[13px] text-center text-[11px] uppercase leading-[13px] tracking-[0.06em] text-[#8FD0F2]" aria-live="polite">{statusMessage || " "}</p>
     </div>
     {submitState === "error" && <div className="mt-2 text-center"><p role="alert" className="home-copy-bold text-[12px] uppercase text-[#F7D117]">SCORE NOT SUBMITTED · CHECK YOUR CONNECTION</p><button type="button" onClick={onRetry} className="mt-2 home-copy-bold text-[12px] uppercase text-[#F5F1E8] underline">RETRY SUBMISSION</button></div>}

@@ -15,7 +15,7 @@ test("registration, homepage ticker and terms return text match the new email-on
 test("personal ranking modal closes to home and retains replay and retry", () => {
   const leaderboard = competition.split("export function CompetitionLeaderboardModal")[1];
   assert.ok(leaderboard, "ranking component exists");
-  assert.match(leaderboard, /<ModalHeader title="MY RANKING" onClose=\{onHome\}/);
+  assert.match(leaderboard, /<ModalHeader title="COMPETITION" onClose=\{onHome\}/);
   assert.match(leaderboard, /<button type="button" onClick=\{onReplay\} className=\{`\$\{BLUE_BUTTON\} mt-2`\}>REPLAY<\/button>/);
   assert.doesNotMatch(leaderboard, /onClick=\{onHome\}[^\n]*>HOME<\/button>/);
   assert.doesNotMatch(leaderboard, /TOP 5/);
