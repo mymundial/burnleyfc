@@ -7,10 +7,10 @@ import { loadRememberedEntrant, rememberEntrant, forgetRememberedEntrant } from 
 import { readRecoveryLink } from "./logic/recoveryLink.js";
 import { RESULT_STATUS } from "./logic/resultStatus.js";
 
-// Preserve the exact Burnley vs Preston presentation and gameplay. Each
+// Preserve the exact Burnley vs Stoke presentation and gameplay. Each
 // fixture deployment targets a separate Firestore project and browser session.
 const HOME_TEAM = "Burnley";
-const AWAY_TEAM = "Preston North End";
+const AWAY_TEAM = "Stoke City";
 const STANDARD_COSMETICS = {};
 
 export default function App() {
@@ -18,7 +18,7 @@ export default function App() {
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [entrant, setEntrant] = useState(null);
-  const [fixtureId, setFixtureId] = useState("burnley-preston-matchday");
+  const [fixtureId, setFixtureId] = useState("burnley-stoke-matchday");
   const [schedule, setSchedule] = useState(null);
   const [availability, setAvailability] = useState(null);
   const [welcomeBusy, setWelcomeBusy] = useState(false);

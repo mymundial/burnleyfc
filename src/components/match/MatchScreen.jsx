@@ -64,7 +64,7 @@ export function MatchScreen({
   const shareCaptureRef = useRef(null);
   const username = useMemo(() => getDisplayUsername(), [matchResult]);
   const burnleyTeamName = "Burnley";
-  const opponentTeamName = "Preston North End";
+  const opponentTeamName = "Stoke City";
   const isTerminalResult = isTerminalShareResult({ result: matchResult, fixture, stageLabel, podium, team: burnleyTeamName });
   const userTeam = teamToGameTeam(burnleyTeamName);
   const opponentTeam = teamToGameTeam(opponentTeamName);

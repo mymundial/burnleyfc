@@ -18,7 +18,7 @@ function config() {
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
   const secret = process.env.COMPETITION_TOKEN_SECRET;
-  const fixture = process.env.COMPETITION_FIXTURE_ID || "burnley-preston-matchday";
+  const fixture = process.env.COMPETITION_FIXTURE_ID || "burnley-stoke-matchday";
   if (!projectId || !clientEmail || !privateKey || !secret || secret.length < 32 || !/^[a-z0-9][a-z0-9-]{2,80}$/i.test(fixture)) {
     throw issue("Competition backend is not configured", 503);
   }

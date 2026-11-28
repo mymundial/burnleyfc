@@ -1,7 +1,7 @@
 // Fixture-scoped local entry only. Never store the participant's email here.
 // A different match, even on the same website origin, gets a separate session.
 const PREFIX = "burnley-matchday-entry-v2";
-const DEFAULT_FIXTURE = "burnley-preston-matchday";
+const DEFAULT_FIXTURE = "burnley-stoke-matchday";
 const keyFor = (fixture) => `${PREFIX}:${String(fixture || DEFAULT_FIXTURE).replace(/[^a-z0-9-]/gi, "")}`;
 const storeByDefault = () => typeof localStorage === "undefined" ? null : localStorage;
 
