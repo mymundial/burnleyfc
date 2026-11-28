@@ -29,6 +29,8 @@ test("registration submit is outside the input panel but inside its form", () =>
   assert.ok(registration);
   assert.match(registration, /<form onSubmit=\{handleSubmit\} className="flex flex-col gap-3">/);
   assert.match(registration, /<div className=\{`\$\{INNER\} flex flex-col gap-2 p-3`\}>/);
-  assert.match(registration, /<\/div>\n\s*\{error && <p[^\n]+\n\s*<button type="submit" disabled=\{saving \|\| !formReady\}/);
+  assert.match(registration, /<\/div>\n\s*\{error && <p[^\n]+\n\s*<div className="-mt-1 flex w-full items-center/);
+  assert.match(registration, /<input id="burnley-terms-consent"/);
+  assert.match(registration, /<\/div>\n\s*<button type="submit" disabled=\{saving \|\| !formReady\}/);
   assert.match(registration, /<\/button>\n\s*<\/form>/);
 });

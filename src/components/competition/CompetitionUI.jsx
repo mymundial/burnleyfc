@@ -212,19 +212,14 @@ export function CompetitionAvailabilityModal({ status, startAt, endAt, onClose }
 export function CompetitionLeaderboardModal({ leaderboard, submitState, currentScore, onHome, onReplay, onRetry }) {
   const ownRanking = leaderboard?.myRanking;
   const hasSavedRanking = submitState === "saved" && ownRanking && Number.isInteger(ownRanking.rank) && Number.isFinite(Number(ownRanking.score));
-  const position = hasSavedRanking ? `#${ownRanking.rank}` : "—";
+  const position = hasSavedRanking ? String(ownRanking.rank) : "—";
   const bestScore = hasSavedRanking ? ownRanking.score : currentScore?.points ?? "—";
-  const positionColour = !hasSavedRanking ? "text-[#F5F1E8]"
-    : ownRanking.rank === 1 ? "text-[#F7D117]"
-    : ownRanking.rank === 2 ? "text-[#C0C0C0]"
-    : ownRanking.rank === 3 ? "text-[#CD7F32]"
-    : "text-[#F5F1E8]";
   const previewOnly = submitState === "demo";
   return <ModalFrame label="My matchday ranking">
     <ModalHeader title="COMPETITION" onClose={onHome} />
     <div className={`${INNER} flex flex-col items-center justify-center gap-1 px-4 py-3`}>
-      <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">MY RANKING</p>
-      <div className={`home-copy-bold text-center text-[clamp(48px,13vw,64px)] uppercase leading-none tabular-nums ${positionColour}`}>{position}</div>
+      <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">CURRENT RANKING</p>
+      <div className="home-copy-bold text-center text-[clamp(48px,13vw,64px)] uppercase leading-none tabular-nums text-[#F5F1E8]">{position}</div>
       <div className="my-1 h-px w-[75%] bg-[#F5F1E8]/15" />
       <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">{hasSavedRanking ? "BEST SCORE" : "MATCH SCORE"}</p>
       <div className="home-copy-bold text-center text-[clamp(48px,13vw,64px)] uppercase leading-none tabular-nums text-[#F5F1E8]">{bestScore}</div>

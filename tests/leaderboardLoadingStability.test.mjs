@@ -7,7 +7,7 @@ const modal = source.split("export function CompetitionLeaderboardModal")[1];
 
 test("ranking and score panel remains mounted while a result arrives", () => {
   assert.match(modal, /const ownRanking = leaderboard\?\.myRanking/);
-  assert.match(modal, /const position = hasSavedRanking \? `#\$\{ownRanking.rank\}` : "—"/);
+  assert.match(modal, /const position = hasSavedRanking \? String\(ownRanking.rank\) : "—"/);
   assert.match(modal, /const bestScore = hasSavedRanking \? ownRanking.score : currentScore\?\.points \?\? "—"/);
   assert.match(modal, /\{position\}/);
   assert.match(modal, /\{bestScore\}/);
