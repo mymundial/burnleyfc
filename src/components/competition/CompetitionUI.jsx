@@ -70,7 +70,7 @@ export function CompetitionWelcomeBackModal({ email = "", onContinue, onSwitchPl
     <ModalHeader title="WELCOME BACK" onClose={onClose} />
     <div className="flex flex-col gap-2">
       <div className={`${INNER} flex flex-col items-center justify-center gap-2 p-4`}>
-        <p className={`home-copy-bold w-full text-center ${emailSize} leading-tight text-[#F5F1E8]`} style={{ overflowWrap: "anywhere" }}>{email || "VERIFYING ACCOUNT..."}</p>
+        <p className={`home-copy-bold w-full text-center ${emailSize} uppercase leading-tight text-[#F5F1E8]`} style={{ overflowWrap: "anywhere" }}>{email || "VERIFYING ACCOUNT..."}</p>
       </div>
       <button type="button" onClick={onContinue} disabled={busy} className={BLUE_BUTTON}>{busy ? "CHECKING..." : "CONTINUE"}</button>
       {error && <p role="alert" className="home-copy-bold text-center text-[12px] uppercase text-[#F7D117]">{error}</p>}
