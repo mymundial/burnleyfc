@@ -11,7 +11,7 @@ const innerPanelClass = 'rounded-[1.35rem] border border-[#F5F1E8]/14 bg-[#21091
 
 test('competition, leaderboard and terms use the same larger modal title style as practice', () => {
   assert.match(competition, /<ModalHeader title="ENTER COMPETITION"/);
-  assert.match(competition, /<ModalHeader title="LEADERBOARD"/);
+  assert.match(competition, /<ModalHeader title="MY RANKING"/);
   assert.match(competition, /<ModalHeader title="TERMS AND CONDITIONS"/);
   assert.doesNotMatch(competition, /title="TERMS & CONDITIONS"/);
   const competitionTitle = competition.match(/function ModalHeader\([^)]*\)\s*\{[\s\S]*?<\/div>;/)?.[0];

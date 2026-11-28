@@ -25,7 +25,7 @@ test("home button panel border matches the inactive game direction controls", ()
 });
 
 test("registration submit is outside the input panel but inside its form", () => {
-  const registration = competition.split('return <ModalFrame label="Competition registration" entrySized>')[1]?.split("const LB_GRID")[0];
+  const registration = competition.split('return <ModalFrame label="Competition registration">')[1]?.split("export function CompetitionRecoveryLinkModal")[0];
   assert.ok(registration);
   assert.match(registration, /<form onSubmit=\{handleSubmit\} className="flex flex-col gap-3">/);
   assert.match(registration, /<div className=\{`\$\{INNER\} flex flex-col gap-2 p-3`\}>/);

@@ -1,10 +1,9 @@
-import { createHmac, createPrivateKey, randomBytes, sign, timingSafeEqual } from "node:crypto";
+import { createHmac, createPrivateKey, sign, timingSafeEqual } from "node:crypto";
 import { scoreMatchdayAttempts, compareMatchdayScores } from "../src/logic/matchdayScoring.js";
 
 // Only server credentials can read/write these collections. Each deployment
 // has an isolated Firebase project and a unique COMPETITION_FIXTURE_ID.
 const PEOPLE = "burnleyMatchdayParticipants";
-const HANDLES = "burnleyMatchdayUsernames";
 const SUBMISSIONS = "burnleyMatchdaySubmissions";
 const STATISTICS = "burnleyMatchdayStatistics";
 const LIMITS = "burnleyMatchdayRequestLimits";
@@ -26,7 +25,6 @@ function config() {
 }
 function hmac(payload) { return createHmac("sha256", config().secret).update(payload).digest("hex"); }
 function emailId(email) { return hmac(`${config().fixture}:${email.toLowerCase().trim()}`); }
-function usernameId(username) { return hmac(`${config().fixture}:username:${username.toUpperCase().trim()}`); }
 function submissionId(id, nonce) { return hmac(`${config().fixture}:submission:${id}:${nonce}`); }
 function docName(collection, id) { return `projects/${config().projectId}/databases/(default)/documents/${collection}/${id}`; }
 function makeToken(id) {
@@ -44,31 +42,6 @@ function tokenToId(authorization) {
   catch { throw issue("Invalid entry token", 401); }
   if (!/^[a-f0-9]{64}$/.test(value?.id || "") || value.fixture !== config().fixture || !Number.isFinite(value.expiresAt) || value.expiresAt <= Date.now()) throw issue("Entry not valid for this fixture", 401);
   return value.id;
-}
-async function recoveryTicket(id) {
-  const nonce = randomBytes(24).toString("base64url");
-  const until = Date.now() + 10 * 60_000;
-  for (let attempts = 0; attempts < 6; attempts++) {
-    const person = await requireRegistered(id);
-    try {
-      await firestore("POST", ":commit", { writes: [updateWrite(PEOPLE, id, {
-        recoveryNonceHash: hmac(nonce), recoveryNonceExpiresAt: until,
-      }, person.__updateTime)] });
-      const part = Buffer.from(JSON.stringify({ id, fixture: config().fixture, until, purpose: "recovery-rename", nonce })).toString("base64url");
-      return `${part}.${hmac(part)}`;
-    } catch (error) { if (!isConflict(error)) throw error; }
-  }
-  throw issue("PLEASE TRY AGAIN", 503);
-}
-function recoveryTicketToIdentity(ticket) {
-  const [body, signature, extra] = String(ticket || "").split(".");
-  if (!body || !signature || extra || signature.length !== 64) throw issue("RECOVERY EXPIRED", 401);
-  const expected = hmac(body);
-  if (!timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw issue("RECOVERY EXPIRED", 401);
-  let payload;
-  try { payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch { throw issue("RECOVERY EXPIRED", 401); }
-  if (payload.fixture !== config().fixture || payload.purpose !== "recovery-rename" || !Number.isFinite(payload.until) || payload.until < Date.now() || !/^[a-f0-9]{64}$/.test(payload.id) || !/^[A-Za-z0-9_-]{32}$/.test(payload.nonce)) throw issue("RECOVERY EXPIRED", 401);
-  return { id: payload.id, nonce: payload.nonce };
 }
 function competitionSchedule() {
   const start = process.env.COMPETITION_START_AT;
@@ -148,9 +121,7 @@ function updateWrite(collection, id, record, version) {
   return { update: { name: docName(collection, id), ...fields(record) }, updateMask: { fieldPaths: Object.keys(record) }, currentDocument: { updateTime: version } };
 }
 function isConflict(error) { return error.status === 409 || error.status === 412 || error.code === "FAILED_PRECONDITION"; }
-function validUsername(value) { return /^[A-Z0-9]{1,12}$/.test(value); }
 function validEmail(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
-function normaliseUsername(value) { return String(value || "").toUpperCase().trim(); }
 function normaliseEmail(value) { return String(value || "").toLowerCase().trim(); }
 
 // Durable, optimistic Firestore-backed per-IP rate limiter: works across Vercel instances.
@@ -170,21 +141,15 @@ async function checkRequestRate(req, scope, maximum = 50, windowMs = 10 * 60_000
   }
   throw issue("PLEASE TRY AGAIN", 503);
 }
-async function registerUniqueParticipant(id, username, email) {
+async function registerUniqueParticipant(id, email) {
   if (await readDocument(PEOPLE, id)) throw issue("EMAIL ADDRESS ALREADY REGISTERED", 409);
-  const handle = usernameId(username);
-  if (await readDocument(HANDLES, handle)) throw issue("USERNAME ALREADY TAKEN", 409);
   const now = new Date().toISOString();
   try {
     await firestore("POST", ":commit", { writes: [
-      createWrite(PEOPLE, id, { fixture: config().fixture, username, email, termsAccepted: true, termsAcceptedAt: now, termsVersion: "2026-11-20", registeredAt: now, updatedAt: now, matchesCompleted: 0 }),
-      createWrite(HANDLES, handle, { fixture: config().fixture, participantId: id, username }),
+      createWrite(PEOPLE, id, { fixture: config().fixture, email, termsAccepted: true, termsAcceptedAt: now, termsVersion: "2026-11-20", registeredAt: now, updatedAt: now, matchesCompleted: 0 }),
     ] });
   } catch (error) {
-    if (isConflict(error)) {
-      if (await readDocument(PEOPLE, id)) throw issue("EMAIL ADDRESS ALREADY REGISTERED", 409);
-      if (await readDocument(HANDLES, handle)) throw issue("USERNAME ALREADY TAKEN", 409);
-    }
+    if (isConflict(error) && await readDocument(PEOPLE, id)) throw issue("EMAIL ADDRESS ALREADY REGISTERED", 409);
     throw error;
   }
 }
@@ -192,29 +157,6 @@ async function requireRegistered(id) {
   const person = await readDocument(PEOPLE, id);
   if (!person || person.fixture !== config().fixture) throw issue("ENTRY NOT REGISTERED", 401);
   return person;
-}
-async function renameParticipant(id, newUsername, verifiedNonce = null) {
-  if (!validUsername(newUsername)) throw issue("VALID USERNAME REQUIRED", 400);
-  for (let tries = 0; tries < 6; tries++) {
-    const person = await requireRegistered(id);
-    if (verifiedNonce && (person.recoveryNonceHash !== hmac(verifiedNonce) || Number(person.recoveryNonceExpiresAt) < Date.now())) throw issue("RECOVERY EXPIRED", 401);
-    if (person.username === newUsername && !verifiedNonce) return person;
-    const newHandleId = usernameId(newUsername);
-    const target = await readDocument(HANDLES, newHandleId);
-    if (target && target.participantId !== id) throw issue("USERNAME ALREADY TAKEN", 409);
-    const oldHandleId = usernameId(person.username);
-    const oldHandle = await readDocument(HANDLES, oldHandleId);
-    const updated = { username: newUsername, updatedAt: new Date().toISOString() };
-    if (verifiedNonce) Object.assign(updated, { recoveryNonceHash: "", recoveryNonceExpiresAt: 0 });
-    const writes = [updateWrite(PEOPLE, id, updated, person.__updateTime)];
-    if (oldHandle && oldHandleId !== newHandleId) writes.push({ delete: docName(HANDLES, oldHandleId), currentDocument: { updateTime: oldHandle.__updateTime } });
-    if (!target) writes.push(createWrite(HANDLES, newHandleId, { fixture: config().fixture, participantId: id, username: newUsername }));
-    try {
-      await firestore("POST", ":commit", { writes });
-      return { ...person, username: newUsername };
-    } catch (error) { if (!isConflict(error)) throw error; }
-  }
-  throw issue("PLEASE TRY AGAIN", 503);
 }
 async function listParticipants() {
   const rows = [];
@@ -306,31 +248,21 @@ async function authRequest(action, body) {
   }
   return data;
 }
-async function sendRecoveryLink(email, desiredUsername) {
+async function sendRecoveryLink(email) {
   // Do not generate links for unregistered addresses. Always return the same
   // generic response so this API does not disclose whether an email exists.
   const id = emailId(email);
   const person = await readDocument(PEOPLE, id);
   if (!person || person.fixture !== config().fixture) return;
   const { publicUrl } = authConfig();
-  const next = new URL(publicUrl);
-  next.searchParams.set("recoveryUsername", desiredUsername);
-  await authRequest("sendOobCode", { requestType: "EMAIL_SIGNIN", email, continueUrl: next.toString(), canHandleCodeInApp: true });
+  await authRequest("sendOobCode", { requestType: "EMAIL_SIGNIN", email, continueUrl: publicUrl, canHandleCodeInApp: true });
 }
-async function confirmRecovery(email, code, username) {
+async function confirmRecovery(email, code) {
   const result = await authRequest("signInWithEmailLink", { email, oobCode: code });
   if (normaliseEmail(result.email) !== email || !result.idToken || !result.localId) throw issue("INVALID EMAIL LINK", 401);
   const id = emailId(email);
   await requireRegistered(id);
-  try {
-    const person = await renameParticipant(id, username);
-    return { token: makeToken(id), username: person.username, fixtureId: config().fixture };
-  } catch (error) {
-    if (error.status === 409 && error.message === "USERNAME ALREADY TAKEN") {
-      return { needsUsername: true, username: (await requireRegistered(id)).username, recoveryTicket: await recoveryTicket(id) };
-    }
-    throw error;
-  }
+  return { token: makeToken(id), fixtureId: config().fixture };
 }
 export function buildLeaderboard(attempts, participant = null) {
   const best = new Map();
@@ -342,13 +274,15 @@ export function buildLeaderboard(attempts, participant = null) {
     if (!previous || compareMatchdayScores(attempt, previous) < 0 || (compareMatchdayScores(attempt, previous) === 0 && String(attempt.createdAt) < String(previous.createdAt))) best.set(id, attempt);
   }
   const ordered = [...best.values()].sort((a, b) => compareMatchdayScores(a, b) || String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
-  const rows = ordered.map((entry, index) => ({ id: entry.participantId, rank: index + 1, username: String(entry.username || "PLAYER").slice(0, 12), score: Number(entry.points) }));
-  return { myRanking: participant ? rows.find((row) => row.id === participant) || null : null, top5: rows.slice(0, 5).map((row) => ({ ...row, isUser: row.id === participant })), totalPlayers: rows.length };
+  const rank = participant ? ordered.findIndex((entry) => entry.participantId === participant) : -1;
+  // Public responses contain no identities, email addresses or other players' scores.
+  // Winner verification uses the private Firestore participant records.
+  return { myRanking: rank >= 0 ? { rank: rank + 1, score: Number(ordered[rank].points) } : null, totalPlayers: ordered.length };
 }
 function sendError(res, error) {
   const status = Number(error?.status) >= 400 && Number(error.status) < 600 ? Number(error.status) : 503;
-  const allowed = ["USERNAME ALREADY TAKEN", "EMAIL ADDRESS ALREADY REGISTERED", "COMPETITION NOT OPEN", "COMPETITION CLOSED", "VALID USERNAME REQUIRED", "RECOVERY EXPIRED", "INVALID EMAIL LINK", "EMAIL LINK EXPIRED", "EMAIL DOES NOT MATCH LINK", "TOO MANY REQUESTS. PLEASE TRY LATER", "FIVE VALID PENALTIES REQUIRED", "VALID USERNAME AND EMAIL REQUIRED"];
-  const message = status === 401 ? (["RECOVERY EXPIRED", "INVALID EMAIL LINK", "EMAIL LINK EXPIRED", "EMAIL DOES NOT MATCH LINK"].includes(error.message) ? error.message : "ENTRY EXPIRED OR NOT REGISTERED") : allowed.includes(error.message) ? error.message : status === 503 ? "COMPETITION SERVICE UNAVAILABLE" : "REQUEST FAILED";
+  const allowed = ["EMAIL ADDRESS ALREADY REGISTERED", "COMPETITION NOT OPEN", "COMPETITION CLOSED", "INVALID EMAIL LINK", "EMAIL LINK EXPIRED", "EMAIL DOES NOT MATCH LINK", "TOO MANY REQUESTS. PLEASE TRY LATER", "FIVE VALID PENALTIES REQUIRED", "VALID EMAIL AND TERMS REQUIRED"];
+  const message = status === 401 ? (["INVALID EMAIL LINK", "EMAIL LINK EXPIRED", "EMAIL DOES NOT MATCH LINK"].includes(error.message) ? error.message : "ENTRY EXPIRED OR NOT REGISTERED") : allowed.includes(error.message) ? error.message : status === 503 ? "COMPETITION SERVICE UNAVAILABLE" : "REQUEST FAILED";
   return res.status(status).json({ error: message });
 }
 export default async function handler(req, res) {
@@ -358,8 +292,8 @@ export default async function handler(req, res) {
     config();
     const action = req.method === "GET" ? String(req.query?.action || "") : "";
     if (req.method === "GET" && action === "session") {
-      const person = await requireRegistered(tokenToId(req.headers.authorization));
-      return res.status(200).json({ username: person.username, fixtureId: config().fixture });
+      await requireRegistered(tokenToId(req.headers.authorization));
+      return res.status(200).json({ fixtureId: config().fixture });
     }
     if (req.method === "GET") {
       const participant = req.headers.authorization ? tokenToId(req.headers.authorization) : null;
@@ -373,35 +307,26 @@ export default async function handler(req, res) {
     if (body.action === "register") {
       requireOpen();
       await checkRequestRate(req, "register");
-      const username = normaliseUsername(body.username);
       const email = normaliseEmail(body.email);
-      if (!validUsername(username) || !validEmail(email) || body.termsAccepted !== true) throw issue("VALID USERNAME AND EMAIL REQUIRED", 400);
+      if (!validEmail(email) || body.termsAccepted !== true) throw issue("VALID EMAIL AND TERMS REQUIRED", 400);
       const id = emailId(email);
-      await registerUniqueParticipant(id, username, email);
-      return res.status(200).json({ token: makeToken(id), username, fixtureId: config().fixture });
+      await registerUniqueParticipant(id, email);
+      return res.status(200).json({ token: makeToken(id), fixtureId: config().fixture });
     }
     if (body.action === "recoveryStart") {
       requireOpen();
       await checkRequestRate(req, "recovery", 20);
       const email = normaliseEmail(body.email);
-      const username = normaliseUsername(body.username);
-      if (!validEmail(email) || !validUsername(username)) throw issue("VALID USERNAME AND EMAIL REQUIRED", 400);
-      await sendRecoveryLink(email, username);
+      if (!validEmail(email)) throw issue("VALID EMAIL AND TERMS REQUIRED", 400);
+      await sendRecoveryLink(email);
       return res.status(200).json({ message: "IF AN ACCOUNT EXISTS, A SIGN-IN LINK HAS BEEN SENT" });
     }
     if (body.action === "recoveryFinish") {
       requireOpen();
       const email = normaliseEmail(body.email);
-      const username = normaliseUsername(body.username);
       const code = String(body.oobCode || "");
-      if (!validEmail(email) || !validUsername(username) || !/^[A-Za-z0-9_-]{6,2048}$/.test(code)) throw issue("INVALID EMAIL LINK", 400);
-      return res.status(200).json(await confirmRecovery(email, code, username));
-    }
-    if (body.action === "recoveryRename") {
-      requireOpen();
-      const { id, nonce } = recoveryTicketToIdentity(body.recoveryTicket);
-      const person = await renameParticipant(id, normaliseUsername(body.username), nonce);
-      return res.status(200).json({ token: makeToken(id), username: person.username, fixtureId: config().fixture });
+      if (!validEmail(email) || !/^[A-Za-z0-9_-]{6,2048}$/.test(code)) throw issue("INVALID EMAIL LINK", 400);
+      return res.status(200).json(await confirmRecovery(email, code));
     }
     if (body.action === "submit") {
       requireOpen();

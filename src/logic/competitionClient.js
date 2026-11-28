@@ -25,14 +25,12 @@ async function request(method, payload, token, query = "") {
 }
 export const fetchCompetitionInfo = () => request("GET");
 export const validateCompetitionSession = (token) => request("GET", null, token, "?action=session");
-export const registerCompetitionPlayer = ({ username, email, termsAccepted }) =>
-  request("POST", { action: "register", username, email, termsAccepted });
-export const sendCompetitionRecoveryLink = ({ username, email }) =>
-  request("POST", { action: "recoveryStart", username, email });
-export const completeCompetitionRecovery = ({ username, email, oobCode }) =>
-  request("POST", { action: "recoveryFinish", username, email, oobCode });
-export const changeRecoveredUsername = ({ username, recoveryTicket }) =>
-  request("POST", { action: "recoveryRename", username, recoveryTicket });
+export const registerCompetitionPlayer = ({ email, termsAccepted }) =>
+  request("POST", { action: "register", email, termsAccepted });
+export const sendCompetitionRecoveryLink = ({ email }) =>
+  request("POST", { action: "recoveryStart", email });
+export const completeCompetitionRecovery = ({ email, oobCode }) =>
+  request("POST", { action: "recoveryFinish", email, oobCode });
 export const submitCompetitionScore = (token, result, matchId) => {
   const userShots = Array.isArray(result?.attempts?.user) ? result.attempts.user : [];
   return request("POST", {

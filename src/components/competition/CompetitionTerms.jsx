@@ -30,8 +30,8 @@ export default function CompetitionTerms({ schedule = null }) {
     </section>
     <section>
       <h3>4. How to enter</h3>
-      <p>Select ENTER COMPETITION, provide a username and valid email address, accept these Terms and Conditions and complete the penalty challenge.</p>
-      <p>Email addresses will not appear on the public leaderboard. Verification is not required for first-time entry; a secure email link is required only if an existing entrant needs to recover access after losing their saved session.</p>
+      <p>Select ENTER COMPETITION, provide a valid email address, accept these Terms and Conditions and complete the penalty challenge.</p>
+      <p>No player names or email addresses are displayed. Verification is not required for first-time entry; a secure email link is required only if an existing entrant needs to recover access after losing their saved session.</p>
     </section>
     <section>
       <h3>5. Competition attempts</h3>
@@ -94,13 +94,13 @@ export default function CompetitionTerms({ schedule = null }) {
     </section>
     <section>
       <h3>13. Personal information and privacy</h3>
-      <p>Usernames, email addresses, numbers of completed games, highest scores and the registration terms-acceptance record are collected to administer the competition, maintain the leaderboard and contact winners.</p>
-      <p>Usernames and scores may appear publicly. Email addresses remain private and will not be used for unrelated marketing without a separate lawful basis.</p>
+      <p>Email addresses, numbers of completed games, highest scores and the registration terms-acceptance record are collected to administer the competition, calculate rankings and contact winners.</p>
+      <p>Players can see only their own ranking and best score. Other participants’ details and scores are not shown. Email addresses remain private and will not be used for unrelated marketing without a separate lawful basis.</p>
       <p>Personal information will be handled in accordance with <a className={linkStyle} href={PRIVACY} target="_blank" rel="noopener noreferrer">Burnley FC's Privacy Notice</a> and retained only as reasonably necessary.</p>
     </section>
     <section>
       <h3>14. Publication of winners</h3>
-      <p>Burnley FC may publish winning usernames and scores.</p>
+      <p>Burnley FC will notify winners privately using their registered email addresses. The game does not publish player names.</p>
       <p>Limited winner information may also be disclosed where required by promotional rules. Winners may request restrictions on the publication of their personal information.</p>
     </section>
     <section>

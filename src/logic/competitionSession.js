@@ -8,16 +8,18 @@ const storeByDefault = () => typeof localStorage === "undefined" ? null : localS
 export function loadRememberedEntrant(storage = storeByDefault(), fixtureId = DEFAULT_FIXTURE) {
   try {
     const saved = JSON.parse(storage?.getItem(keyFor(fixtureId)) || "null");
-    if (saved?.version !== 2 || saved.fixtureId !== fixtureId ||
-        !/^[A-Z0-9]{1,12}$/.test(saved.username || "") ||
+    if (![2, 3].includes(saved?.version) || saved.fixtureId !== fixtureId ||
         typeof saved.token !== "string" ||
         !/^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(saved.token)) return null;
-    return { username: saved.username, token: saved.token, fixtureId, preview: false };
+    const entrant = { token: saved.token, fixtureId, preview: false };
+    // Keep existing device sessions while discarding username data saved by v2.
+    if (saved.version === 2 || Object.hasOwn(saved, "username")) rememberEntrant(entrant, storage, fixtureId);
+    return entrant;
   } catch { return null; }
 }
 export function rememberEntrant(entrant, storage = storeByDefault(), fixtureId = entrant?.fixtureId || DEFAULT_FIXTURE) {
   if (!entrant?.token || entrant?.preview) return;
-  try { storage?.setItem(keyFor(fixtureId), JSON.stringify({ version: 2, fixtureId, username: entrant.username, token: entrant.token })); }
+  try { storage?.setItem(keyFor(fixtureId), JSON.stringify({ version: 3, fixtureId, token: entrant.token })); }
   catch { /* Blocked browser storage must not prevent this session. */ }
 }
 export function forgetRememberedEntrant(storage = storeByDefault(), fixtureId = DEFAULT_FIXTURE) {

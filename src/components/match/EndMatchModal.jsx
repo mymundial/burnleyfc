@@ -661,7 +661,7 @@ function getResultShareState({ result, fixture = null, podium = null, userTeam, 
   const totalMarkerSlots = Math.max(5, teamAMarkers.length, teamBMarkers.length);
   const stageTitle = result?.week ? "GROUP STAGE" : normaliseThirdPlaceCopy(stageLabel || "KNOCKOUT");
   const flashText = exportFlashCopy({ result, userTeamName: teamAName, opponentTeamName: teamBName, userForm, groupRows, qualifiedTeams });
-  const cleanUsername = String(username || "").replace(/\s+/g, " ").trim().toUpperCase() || "GUEST";
+  const cleanUsername = String(username || "").replace(/\s+/g, " ").trim().toUpperCase();
 
   return {
     userTeam: teamA,
@@ -673,7 +673,7 @@ function getResultShareState({ result, fixture = null, podium = null, userTeam, 
     crowdStage: stageTitle,
     showMarkers: true,
     markerText: "PENALTIES",
-    usernameEnabled: true,
+    usernameEnabled: Boolean(cleanUsername),
     username: cleanUsername,
     teamAMarkers,
     teamBMarkers,

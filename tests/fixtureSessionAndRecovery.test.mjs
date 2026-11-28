@@ -8,22 +8,33 @@ function fakeStorage() {
   const entries = new Map();
   return { entries, getItem: (name) => entries.get(name) || null, setItem: (name, value) => entries.set(name, value), removeItem: (name) => entries.delete(name) };
 }
-test("sessions are isolated per fixture even on the same domain", () => {
+test("email-only sessions are isolated by fixture and never store names or email", () => {
   const storage = fakeStorage();
-  const one = { username: "JERRY123", email: "jerry@example.com", token: sampleToken, fixtureId: "burnley-preston-matchday" };
+  const one = { email: "jerry@example.com", token: sampleToken, fixtureId: "burnley-preston-matchday" };
   rememberEntrant(one, storage);
-  assert.equal(loadRememberedEntrant(storage, one.fixtureId).username, "JERRY123");
+  assert.deepEqual(loadRememberedEntrant(storage, one.fixtureId), { token: sampleToken, fixtureId: one.fixtureId, preview: false });
   assert.equal(loadRememberedEntrant(storage, "burnley-leeds-matchday"), null);
   assert.ok(!JSON.stringify([...storage.entries]).includes("jerry@example.com"));
-  rememberEntrant({ ...one, username: "JERRY2", fixtureId: "burnley-leeds-matchday" }, storage);
+  assert.ok(!JSON.stringify([...storage.entries]).includes("username"));
+  rememberEntrant({ ...one, fixtureId: "burnley-leeds-matchday" }, storage);
   forgetRememberedEntrant(storage, "burnley-preston-matchday");
   assert.equal(loadRememberedEntrant(storage, "burnley-preston-matchday"), null);
-  assert.equal(loadRememberedEntrant(storage, "burnley-leeds-matchday").username, "JERRY2");
+  assert.equal(loadRememberedEntrant(storage, "burnley-leeds-matchday").token, sampleToken);
 });
-test("email action codes and usernames can be extracted from same-browser and nested links", () => {
-  const simple = readRecoveryLink("https://game.example/?mode=signIn&oobCode=abc_123&recoveryUsername=Claret99");
-  assert.deepEqual(simple, { oobCode: "abc_123", username: "CLARET99" });
-  const nested = readRecoveryLink(`https://game.example/?recoveryUsername=JERRY123&link=${encodeURIComponent("https://game.example/?mode=signIn&oobCode=xyz_987")}`);
-  assert.deepEqual(nested, { oobCode: "xyz_987", username: "JERRY123" });
-  assert.equal(readRecoveryLink("https://game.example/?recoveryUsername=JERRY123"), null);
+test("existing version-two sessions migrate in place and lose the stored username", () => {
+  const storage = fakeStorage();
+  storage.setItem("burnley-matchday-entry-v2:burnley-preston-matchday", JSON.stringify({
+    version: 2, fixtureId: "burnley-preston-matchday", token: sampleToken, username: "OLDNAME",
+  }));
+  const restored = loadRememberedEntrant(storage, "burnley-preston-matchday");
+  assert.equal(restored.token, sampleToken);
+  assert.ok(!JSON.stringify([...storage.entries]).includes("OLDNAME"));
+  assert.equal(JSON.parse(storage.getItem("burnley-matchday-entry-v2:burnley-preston-matchday")).version, 3);
+});
+test("email action codes are extracted without reading or carrying username metadata", () => {
+  const simple = readRecoveryLink("https://game.example/?mode=signIn&oobCode=abc_123&recoveryUsername=OLDNAME");
+  assert.deepEqual(simple, { oobCode: "abc_123" });
+  const nested = readRecoveryLink(`https://game.example/?link=${encodeURIComponent("https://game.example/?mode=signIn&oobCode=xyz_987")}`);
+  assert.deepEqual(nested, { oobCode: "xyz_987" });
+  assert.equal(readRecoveryLink("https://game.example/?recoveryUsername=OLDNAME"), null);
 });

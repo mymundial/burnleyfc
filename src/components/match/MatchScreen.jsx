@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FullPitchExtensionBackground, Shell } from "../layout/Layout.jsx";
 import FootballGame from "./FootballGame.jsx";
 import AppTopBar from "../ui/AppTopBar.jsx";
@@ -12,8 +12,6 @@ import {
 import { MC_SELECTION_LAYOUT } from "../../styles/theme.js";
 import { isTerminalShareResult } from "../../logic/podium.js";
 import { CompetitionLeaderboardModal } from "../competition/CompetitionUI.jsx";
-
-const getDisplayUsername = () => "GUEST";
 
 export function MatchScreen({
   team,
@@ -54,7 +52,6 @@ export function MatchScreen({
   competitionLeaderboard = null,
   submissionState = "idle",
   currentScore = null,
-  entrant = null,
   onHome,
   onEnterCompetition,
   onPractice,
@@ -62,7 +59,6 @@ export function MatchScreen({
 }) {
   const [matchBusy, setMatchBusy] = useState(false);
   const shareCaptureRef = useRef(null);
-  const username = useMemo(() => getDisplayUsername(), [matchResult]);
   const burnleyTeamName = "Burnley";
   const opponentTeamName = "Stoke City";
   const isTerminalResult = isTerminalShareResult({ result: matchResult, fixture, stageLabel, podium, team: burnleyTeamName });
@@ -102,7 +98,6 @@ export function MatchScreen({
             showChampionsBadge={false}
             podiumBadgeMode={null}
             activeCosmetics={activeCosmetics}
-            username={username}
             twoPlayerMode={twoPlayerMode}
             simulateAwayPenalties={simulateAwayPenalties}
             suddenDeathEnabled={!competitionMode}
@@ -141,7 +136,6 @@ export function MatchScreen({
             userForm={userForm}
             shareCaptureRef={shareCaptureRef}
             podium={podium}
-            username={username}
             twoPlayerMode={twoPlayerMode}
             stageLabelOverride={twoPlayerMode ? stageLabel : null}
             replayOnly={replayOnly}
@@ -155,7 +149,6 @@ export function MatchScreen({
             leaderboard={competitionLeaderboard}
             submitState={submissionState}
             currentScore={currentScore}
-            entrant={entrant}
             onHome={onHome}
             onReplay={onNextMatch}
             onRetry={onRetrySubmission}

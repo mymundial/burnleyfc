@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { MC_SELECTION_LAYOUT } from "../../styles/theme.js";
-import { fivePlaceLeaderboard } from "../../logic/leaderboardDisplay.js";
 import CompetitionTerms from "./CompetitionTerms.jsx";
 
 const BURNLEY_CREST = "/assets/branding/burnley-club-logo.png";
@@ -14,9 +13,6 @@ const INNER = "rounded-[1.35rem] border border-[#F5F1E8]/14 bg-[#21091B]/30 p-2.
 
 function CloseIcon() {
   return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" /></svg>;
-}
-function StarIcon() {
-  return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m12 2.8 2.75 5.75 6.35.9-4.6 4.45 1.1 6.3L12 17.3l-5.6 2.9 1.1-6.3-4.6-4.45 6.35-.9L12 2.8Z" /></svg>;
 }
 function AtIcon() {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.7" /><path d="M16.4 9.7v5.5c0 2.4 4.2 1.3 4.1-2.4M16.4 12.6a4.4 4.4 0 1 1-8.8 0 4.4 4.4 0 0 1 8.8 0Z" /></svg>;
@@ -68,13 +64,12 @@ function FormInput({ icon, ...props }) {
   </label>;
 }
 
-export function CompetitionWelcomeBackModal({ username, onContinue, onSwitchPlayer, onClose, busy = false, error = "" }) {
+export function CompetitionWelcomeBackModal({ onContinue, onSwitchPlayer, onClose, busy = false, error = "" }) {
   return <ModalFrame label="Welcome back to the competition">
     <ModalHeader title="WELCOME BACK" onClose={onClose} />
     <div className="flex flex-col gap-2">
       <div className={`${INNER} flex flex-col items-center justify-center gap-2 p-4`}>
-        <p className="home-copy-bold text-center text-[17px] uppercase leading-tight text-[#F5F1E8]/60">READY FOR ANOTHER GO?</p>
-        <p className="home-copy-bold max-w-full break-words text-center text-[clamp(21px,6vw,28px)] uppercase leading-tight text-[#F5F1E8]">{username}</p>
+        <p className="home-copy-bold text-center text-[clamp(21px,6vw,28px)] uppercase leading-tight text-[#F5F1E8]">READY FOR ANOTHER GO?</p>
       </div>
       <button type="button" onClick={onContinue} disabled={busy} className={BLUE_BUTTON}>{busy ? "CHECKING..." : "CONTINUE"}</button>
       {error && <p role="alert" className="home-copy-bold text-center text-[12px] uppercase text-[#F7D117]">{error}</p>}
@@ -83,36 +78,30 @@ export function CompetitionWelcomeBackModal({ username, onContinue, onSwitchPlay
   </ModalFrame>;
 }
 
-export function CompetitionRegistrationModal({ onClose, onRegister, onStartRecovery, schedule, initialUsername = "", initialEmail = "" }) {
-  const [username, setUsername] = useState(String(initialUsername).toUpperCase().slice(0, 12));
+export function CompetitionRegistrationModal({ onClose, onRegister, onStartRecovery, schedule, initialEmail = "" }) {
   const [email, setEmail] = useState(initialEmail);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [view, setView] = useState("entry");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [fieldError, setFieldError] = useState(null);
   useEffect(() => {
     if (!error) return undefined;
     const timeout = setTimeout(() => setError(""), RECOVERY_ERROR_HOLD_MS);
     return () => clearTimeout(timeout);
   }, [error]);
-  const validUsername = /^[A-Z0-9]{1,12}$/.test(username.trim());
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && email.trim().length <= 254;
-  const formReady = validUsername && validEmail && termsAccepted;
+  const formReady = validEmail && termsAccepted;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (saving || !formReady) return;
-    const cleanUsername = username.trim().replace(/[^a-z0-9]/gi, "").slice(0, 12);
     const cleanEmail = email.trim().toLowerCase();
     setError("");
-    setFieldError(null);
     setSaving(true);
-    try { await onRegister({ username: cleanUsername, email: cleanEmail, termsAccepted }); }
+    try { await onRegister({ email: cleanEmail, termsAccepted }); }
     catch (cause) {
       const message = String(cause?.message || "REGISTRATION FAILED").toUpperCase();
-      if (message === "USERNAME ALREADY TAKEN") setFieldError({ field: "username", message });
-      else if (message === "EMAIL ADDRESS ALREADY REGISTERED") setView("recovery");
+      if (message === "EMAIL ADDRESS ALREADY REGISTERED") setView("recovery");
       else setError("REGISTRATION FAILED. PLEASE TRY AGAIN");
     }
     finally { setSaving(false); }
@@ -122,7 +111,7 @@ export function CompetitionRegistrationModal({ onClose, onRegister, onStartRecov
     if (saving) return;
     setSaving(true);
     setError("");
-    try { await onStartRecovery({ username: username.trim(), email: email.trim().toLowerCase() }); setView("recoverySent"); }
+    try { await onStartRecovery({ email: email.trim().toLowerCase() }); setView("recoverySent"); }
     catch (cause) { setError(String(cause?.message || "EMAIL RECOVERY UNAVAILABLE").toUpperCase()); }
     finally { setSaving(false); }
   };
@@ -156,14 +145,11 @@ export function CompetitionRegistrationModal({ onClose, onRegister, onStartRecov
     </ModalFrame>;
   }
 
-  return <ModalFrame label="Competition registration" entrySized>
+  return <ModalFrame label="Competition registration">
     <ModalHeader title="ENTER COMPETITION" onClose={onClose} />
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <div className={`${INNER} flex flex-col gap-2 p-3`}>
-        <FormInput icon={<StarIcon />} type="text" aria-label="Username" placeholder="USERNAME" value={username} onChange={(event) => { setUsername(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12)); setFieldError(null); setError(""); }} required maxLength={12} autoComplete="nickname" autoCapitalize="characters" spellCheck={false} />
-        {fieldError?.field === "username" && <p role="alert" className="text-center home-copy-bold text-[12px] uppercase leading-tight text-[#F7D117]">{fieldError.message}</p>}
-        <FormInput icon={<AtIcon />} type="email" aria-label="Email address" placeholder="EMAIL ADDRESS" value={email} onChange={(event) => { setEmail(event.target.value); setFieldError(null); setError(""); }} required autoComplete="email" autoCapitalize="off" spellCheck={false} />
-        {fieldError?.field === "email" && <p role="alert" className="text-center home-copy-bold text-[12px] uppercase leading-tight text-[#F7D117]">{fieldError.message}</p>}
+        <FormInput icon={<AtIcon />} type="email" aria-label="Email address" placeholder="EMAIL ADDRESS" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} required autoComplete="email" autoCapitalize="off" spellCheck={false} />
         <div className="my-2 flex w-full items-center justify-center gap-2 rounded-[0.9rem] px-1 text-center">
           <input id="burnley-terms-consent" type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} aria-required="true" className="h-4 w-4 shrink-0 cursor-pointer accent-[#7EC6F1]" />
           <div className="home-copy-bold text-[clamp(10px,2.7vw,12px)] uppercase leading-[1.3] tracking-[0.04em] text-[#F5F1E8]">
@@ -178,10 +164,8 @@ export function CompetitionRegistrationModal({ onClose, onRegister, onStartRecov
   </ModalFrame>;
 }
 
-export function CompetitionRecoveryLinkModal({ link, onFinish, onRename, onClose }) {
+export function CompetitionRecoveryLinkModal({ link, onFinish, onClose }) {
   const [email, setEmail] = useState("");
-  const [username, setUsername] = useState(link?.username || "");
-  const [verifiedTicket, setVerifiedTicket] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -194,31 +178,23 @@ export function CompetitionRecoveryLinkModal({ link, onFinish, onRename, onClose
     if (busy) return;
     setBusy(true);
     setError("");
-    try {
-      const result = verifiedTicket
-        ? await onRename({ username, recoveryTicket: verifiedTicket })
-        : await onFinish({ username, email: email.toLowerCase().trim(), oobCode: link.oobCode });
-      if (result?.needsUsername) {
-        setVerifiedTicket(result.recoveryTicket);
-        setError("USERNAME ALREADY TAKEN");
-      }
-    } catch (cause) { setError(String(cause?.message || "RECOVERY FAILED. PLEASE TRY AGAIN").toUpperCase()); }
+    try { await onFinish({ email: email.toLowerCase().trim(), oobCode: link.oobCode }); }
+    catch (cause) { setError(String(cause?.message || "RECOVERY FAILED. PLEASE TRY AGAIN").toUpperCase()); }
     finally { setBusy(false); }
   };
   return <ModalFrame label="Verify account recovery">
     <ModalHeader title="WELCOME BACK" onClose={onClose} />
     <form onSubmit={submit} className="flex flex-col gap-3">
       <div className={`${INNER} flex flex-col gap-2 p-3`}>
-        <p className="home-copy-bold text-center text-[17px] uppercase text-[#F5F1E8]/60">{verifiedTicket ? "CHOOSE A NEW USERNAME" : "CONFIRM YOUR EMAIL TO CONTINUE"}</p>
-        <FormInput icon={<StarIcon />} type="text" aria-label="Username" placeholder="USERNAME" value={username} onChange={(event) => { setUsername(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12)); setError(""); }} required maxLength={12} />
-        {!verifiedTicket && <FormInput icon={<AtIcon />} type="email" aria-label="Email address" placeholder="EMAIL ADDRESS" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} required autoComplete="email" />}
+        <p className="home-copy-bold text-center text-[17px] uppercase text-[#F5F1E8]/60">CONFIRM YOUR EMAIL TO CONTINUE</p>
+        <FormInput icon={<AtIcon />} type="email" aria-label="Email address" placeholder="EMAIL ADDRESS" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} required autoComplete="email" />
       </div>
-      <button type="submit" disabled={busy || !/^[A-Z0-9]{1,12}$/.test(username) || (!verifiedTicket && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))} className={`${BLUE_BUTTON} ${error ? "text-[clamp(12px,2.6vw,16px)]" : ""}`} aria-live="polite">{busy ? "VERIFYING..." : error || (verifiedTicket ? "CONTINUE" : "VERIFY EMAIL")}</button>
+      <button type="submit" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())} className={`${BLUE_BUTTON} ${error ? "text-[clamp(12px,2.6vw,16px)]" : ""}`} aria-live="polite">{busy ? "VERIFYING..." : error || "VERIFY EMAIL"}</button>
     </form>
   </ModalFrame>;
 }
 
-export function CompetitionAvailabilityModal({ status, startAt, endAt, leaderboard, onClose }) {
+export function CompetitionAvailabilityModal({ status, startAt, endAt, onClose }) {
   const upcoming = status === "upcoming";
   const title = upcoming ? "COMING SOON" : status === "closed" ? "COMPETITION CLOSED" : "COMPETITION UNAVAILABLE";
   const when = upcoming ? startAt : endAt;
@@ -226,73 +202,28 @@ export function CompetitionAvailabilityModal({ status, startAt, endAt, leaderboa
   return <ModalFrame label={title}>
     <ModalHeader title={title} onClose={onClose} />
     <div className={`${INNER} p-4 text-center home-copy-bold text-[17px] uppercase leading-tight text-[#F5F1E8]/60`}>
-      {upcoming ? `THE COMPETITION OPENS ${date}` : status === "closed" ? `THE COMPETITION CLOSED ${date}. FINAL RESULTS REMAIN AVAILABLE.` : "COMPETITION ENTRY IS CURRENTLY UNAVAILABLE."}
+      {upcoming ? `THE COMPETITION OPENS ${date}` : status === "closed" ? `THE COMPETITION CLOSED ${date}. WINNERS WILL BE CONTACTED BY EMAIL.` : "COMPETITION ENTRY IS CURRENTLY UNAVAILABLE."}
     </div>
-    {status === "closed" && <div className={`${INNER} mt-2`}>
-      <h3 className="mb-2 home-copy-bold text-center text-[17px] uppercase">FINAL LEADERBOARD</h3>
-      <LeaderboardHeader />
-      {fivePlaceLeaderboard(leaderboard?.top5).map((row) => <LeaderboardRow key={row.id} row={row} />)}
-    </div>}
     <button type="button" className={`${BLUE_BUTTON} mt-3`} onClick={onClose}>CLOSE</button>
   </ModalFrame>;
 }
 
-const LB_GRID = "10% 80% 10%";
-const LB_TEXT = "home-copy-bold text-[clamp(10px,2.9vw,12px)] uppercase leading-none tracking-[0.02em]";
-function LeaderboardSection({ title, children }) {
-  return <div className={INNER}>
-    <h3 className="mb-2 text-center home-copy-bold text-[clamp(15px,4.1vw,19px)] uppercase leading-none tracking-[0.11em]">{title}</h3>
-    {children}
-  </div>;
-}
-function LeaderboardHeader() {
-  return <div className="grid items-center gap-0 px-1.5 pb-1.5 text-center home-copy-bold text-[8px] uppercase leading-none tracking-[0.055em]" style={{ gridTemplateColumns: LB_GRID }}>
-    <span>RANK</span><span className="text-center">USERNAME</span><span>SCORE</span>
-  </div>;
-}
-function LeaderboardRow({ row, isUser = false }) {
-  const rank = Number(row?.rank) || null;
-  const isPodium = rank === 1 || rank === 2 || rank === 3;
-  const border = rank === 1 ? "border-[#B98224]/88 ring-1 ring-[#D99A2B]/26"
-    : rank === 2 ? "border-[#C8C8C8]/80 ring-1 ring-[#F5F1E8]/28"
-    : rank === 3 ? "border-[#CD7F32]/80 ring-1 ring-[#CD7F32]/30"
-    : isUser ? "border-[#F7D117]/88 ring-1 ring-[#F7D117]/34"
-    : "border-[#F5F1E8]/14 ring-1 ring-[#F5F1E8]/10";
-  const rankColor = rank === 1 ? "text-[#D99A2B]"
-    : rank === 2 ? "text-[#C8C8C8]"
-    : rank === 3 ? "text-[#CD7F32]"
-    : isUser ? "text-[#F7D117]"
-    : "text-white";
-  const usernameColor = isUser ? "text-[#F7D117]" : "text-white";
-  const scoreColor = isUser ? "text-[#F7D117]" : "text-white";
-  return <div className={`grid h-[40px] items-center gap-0 rounded-[1.05rem] border bg-[#21091B]/58 px-1.5 py-0 text-[#F5F1E8] shadow-[0_6px_14px_rgba(0,0,0,0.10)] ${border}`} style={{ gridTemplateColumns: LB_GRID }}>
-    <div className={`flex h-full min-w-0 items-center justify-center ${LB_TEXT} ${rankColor}`}>#{rank || "--"}</div>
-    <div className={`flex h-full min-w-0 items-center justify-center truncate text-center ${LB_TEXT} ${usernameColor}`}>{row?.username || "—"}</div>
-    <div className={`flex h-full min-w-0 items-center justify-center tabular-nums ${LB_TEXT} ${scoreColor}`}>{row?.score !== null && row?.score !== undefined && Number.isFinite(Number(row.score)) ? row.score : "—"}</div>
-  </div>;
-}
-
-export function CompetitionLeaderboardModal({ leaderboard, submitState, currentScore, entrant, onHome, onReplay, onRetry }) {
-  const ownRow = leaderboard?.myRanking || {
-    rank: null,
-    username: entrant?.username || "GUEST",
-    score: currentScore?.points ?? null,
-  };
-  const topRows = fivePlaceLeaderboard(leaderboard?.top5);
-  return <ModalFrame label="Matchday competition leaderboard">
-    <ModalHeader title="LEADERBOARD" onClose={onHome} />
-    {/* Both sections and all six rows remain mounted while results arrive, keeping modal height stable. */}
-    <div className="max-h-[calc(100dvh-198px)] space-y-2 overflow-y-auto pb-0">
-      <LeaderboardSection title="MY RANKING">
-        <LeaderboardHeader />
-        <LeaderboardRow row={ownRow} isUser />
-      </LeaderboardSection>
-      <LeaderboardSection title="TOP 5">
-        <LeaderboardHeader />
-        <div className="space-y-1.5">
-          {topRows.map((row) => <LeaderboardRow key={row.rank} row={row} isUser={Boolean(row.isUser)} />)}
-        </div>
-      </LeaderboardSection>
+export function CompetitionLeaderboardModal({ leaderboard, submitState, currentScore, onHome, onReplay, onRetry }) {
+  const ownRanking = leaderboard?.myRanking;
+  const hasSavedRanking = submitState === "saved" && ownRanking && Number.isInteger(ownRanking.rank) && Number.isFinite(Number(ownRanking.score));
+  const position = hasSavedRanking ? `#${ownRanking.rank}` : "—";
+  const bestScore = hasSavedRanking ? ownRanking.score : currentScore?.points ?? "—";
+  const statusMessage = submitState === "submitting" ? "SAVING RESULT..." : submitState === "demo" ? "PREVIEW ONLY — SCORE NOT RECORDED" : "";
+  return <ModalFrame label="My matchday ranking">
+    <ModalHeader title="MY RANKING" onClose={onHome} />
+    <div className={`${INNER} flex flex-col items-center justify-center gap-2 px-4 py-4`}>
+      <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">YOUR POSITION</p>
+      <div className="home-copy-bold text-center text-[clamp(48px,13vw,64px)] uppercase leading-none tabular-nums text-[#F7D117]">{position}</div>
+      <div className="my-2 h-px w-[75%] bg-[#F5F1E8]/15" />
+      <p className="home-copy-bold text-center text-[clamp(13px,3.3vw,16px)] uppercase tracking-[0.08em] text-[#F5F1E8]/75">{hasSavedRanking ? "BEST SCORE" : "MATCH SCORE"}</p>
+      <div className="home-copy-bold text-center text-[clamp(36px,10vw,48px)] uppercase leading-none tabular-nums text-[#F5F1E8]">{bestScore}</div>
+      <p className="home-copy-bold text-center text-[11px] uppercase tracking-[0.08em] text-[#F5F1E8]/60">OUT OF 1,000 POINTS</p>
+      <p className="home-copy-bold min-h-[13px] text-center text-[11px] uppercase leading-[13px] tracking-[0.06em] text-[#8FD0F2]" aria-live="polite">{statusMessage || " "}</p>
     </div>
     {submitState === "error" && <div className="mt-2 text-center"><p role="alert" className="home-copy-bold text-[12px] uppercase text-[#F7D117]">SCORE NOT SUBMITTED · CHECK YOUR CONNECTION</p><button type="button" onClick={onRetry} className="mt-2 home-copy-bold text-[12px] uppercase text-[#F5F1E8] underline">RETRY SUBMISSION</button></div>}
     <button type="button" onClick={onReplay} className={`${BLUE_BUTTON} mt-2`}>REPLAY</button>

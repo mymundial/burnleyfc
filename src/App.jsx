@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MatchScreen } from "./components/match/MatchScreen.jsx";
 import { CompetitionAvailabilityModal, CompetitionRecoveryLinkModal, CompetitionRegistrationModal, CompetitionWelcomeBackModal } from "./components/competition/CompetitionUI.jsx";
 import { scoreMatchdayAttempts } from "./logic/matchdayScoring.js";
-import { registerCompetitionPlayer, submitCompetitionScore, fetchCompetitionInfo, validateCompetitionSession, sendCompetitionRecoveryLink, completeCompetitionRecovery, changeRecoveredUsername } from "./logic/competitionClient.js";
+import { registerCompetitionPlayer, submitCompetitionScore, fetchCompetitionInfo, validateCompetitionSession, sendCompetitionRecoveryLink, completeCompetitionRecovery } from "./logic/competitionClient.js";
 import { loadRememberedEntrant, rememberEntrant, forgetRememberedEntrant } from "./logic/competitionSession.js";
 import { readRecoveryLink } from "./logic/recoveryLink.js";
 import { RESULT_STATUS } from "./logic/resultStatus.js";
@@ -100,7 +100,7 @@ export default function App() {
     setWelcomeError("");
     try {
       const verified = await validateCompetitionSession(entrant.token);
-      const nextEntrant = { ...entrant, username: verified.username, fixtureId: verified.fixtureId };
+      const nextEntrant = { token: entrant.token, fixtureId: verified.fixtureId, preview: false };
       setEntrant(nextEntrant);
       rememberEntrant(nextEntrant);
       resetMatch("competition");
@@ -122,7 +122,7 @@ export default function App() {
     setRegistrationOpen(true);
   };
   const acceptEntrant = (response) => {
-    const next = { username: response.username, token: response.token, fixtureId: response.fixtureId, preview: false };
+    const next = { token: response.token, fixtureId: response.fixtureId, preview: false };
     setEntrant(next);
     setFixtureId(response.fixtureId);
     rememberEntrant(next);
@@ -134,18 +134,13 @@ export default function App() {
     try { acceptEntrant(await registerCompetitionPlayer(details)); }
     catch (error) {
       if (!import.meta.env.DEV || error.message !== "COMPETITION SERVICE UNAVAILABLE") throw error;
-      const preview = { username: details.username, token: null, preview: true };
+      const preview = { token: null, preview: true };
       setEntrant(preview);
       resetMatch("competition");
     }
   };
   const finishRecovery = async (details) => {
     const response = await completeCompetitionRecovery(details);
-    if (!response.needsUsername) acceptEntrant(response);
-    return response;
-  };
-  const renameRecoveredPlayer = async (details) => {
-    const response = await changeRecoveredUsername(details);
     acceptEntrant(response);
     return response;
   };
@@ -206,7 +201,6 @@ export default function App() {
       competitionLeaderboard={competitionLeaderboard}
       submissionState={submissionState}
       currentScore={currentScore}
-      entrant={entrant}
       onHome={goHome}
       onEnterCompetition={enterCompetition}
       onPractice={startPractice}
@@ -219,7 +213,6 @@ export default function App() {
       schedule={schedule}
     />}
     {welcomeOpen && entrant && <CompetitionWelcomeBackModal
-      username={entrant.username}
       onContinue={continueCompetition}
       onSwitchPlayer={switchPlayer}
       onClose={() => setWelcomeOpen(false)}
@@ -229,7 +222,6 @@ export default function App() {
     {recoveryLink && <CompetitionRecoveryLinkModal
       link={recoveryLink}
       onFinish={finishRecovery}
-      onRename={renameRecoveredPlayer}
       onClose={() => { setRecoveryLink(null); window.history.replaceState({}, "", window.location.pathname); }}
     />}
     {availability && <CompetitionAvailabilityModal
