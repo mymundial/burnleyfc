@@ -1181,7 +1181,7 @@ function EndMatchModal({ result, fixture, onNext, onChangeTeams, onDismiss, onOp
                     <div className="flex items-center justify-center"><Flag team={result.home} className="h-[28px] w-[30px]" /></div>
                     <span className={`block min-w-0 truncate text-center text-[clamp(18px,4.7vw,26px)] ${twoPlayerWinnerTeam === "home" ? "text-[#F7D117]" : "text-[#F5F1E8]"}`} title={result.home}>{result.home}</span>
                     <span className="flex items-center justify-center tabular-nums text-[clamp(28px,7.8vw,42px)] leading-none text-[#F5F1E8]">{result.homeGoals}-{result.awayGoals}</span>
-                    <span className={`block min-w-0 truncate text-center text-[clamp(18px,4.5vw,24px)] ${twoPlayerWinnerTeam === "away" ? "text-[#F7D117]" : "text-[#F5F1E8]"}`} title={result.away}>STOKE</span>
+                    <span className={`block min-w-0 truncate text-center text-[clamp(18px,4.7vw,26px)] ${twoPlayerWinnerTeam === "away" ? "text-[#F7D117]" : "text-[#F5F1E8]"}`} title={result.away}>STOKE</span>
                     <div className="flex items-center justify-center"><Flag team={result.away} className="h-[28px] w-[30px]" /></div>
                   </div>
                 </div>
@@ -1268,7 +1268,7 @@ function EndMatchModal({ result, fixture, onNext, onChangeTeams, onDismiss, onOp
                           <div className="flex items-center justify-center"><Flag team={result.home} className="h-[28px] w-[30px]" /></div>
                           <span className={`block min-w-0 truncate text-center text-[clamp(18px,4.7vw,26px)] ${twoPlayerMode ? (twoPlayerWinnerTeam === "home" ? "text-[#F7D117]" : "text-[#F5F1E8]") : homeIsUser ? "text-[#F7D117]" : "text-[#F5F1E8]"}`} style={{ ...tightTeamStyle(result.home) }} title={result.home}>{result.home}</span>
                           <span className="flex items-center justify-center tabular-nums text-[clamp(28px,7.8vw,42px)] leading-none text-[#F5F1E8]">{result.homeGoals}-{result.awayGoals}</span>
-                          <span className={`block min-w-0 truncate text-center text-[clamp(18px,4.5vw,24px)] ${twoPlayerMode ? (twoPlayerWinnerTeam === "away" ? "text-[#F7D117]" : "text-[#F5F1E8]") : awayIsUser ? "text-[#F7D117]" : "text-[#F5F1E8]"}`} style={{ ...tightTeamStyle(result.away) }} title={result.away}>{twoPlayerMode ? "STOKE" : shortDisplayTeamName(result.away)}</span>
+                          <span className={`block min-w-0 truncate text-center text-[clamp(18px,4.7vw,26px)] ${twoPlayerMode ? (twoPlayerWinnerTeam === "away" ? "text-[#F7D117]" : "text-[#F5F1E8]") : awayIsUser ? "text-[#F7D117]" : "text-[#F5F1E8]"}`} style={{ ...tightTeamStyle(result.away) }} title={result.away}>{twoPlayerMode ? "STOKE" : shortDisplayTeamName(result.away)}</span>
                           <div className="flex items-center justify-center"><Flag team={result.away} className="h-[28px] w-[30px]" /></div>
                         </div>
                         {!twoPlayerMode && (
