@@ -15,7 +15,9 @@ test("ranking and score panel remains mounted while a result arrives", () => {
 });
 
 test("submission state is clear without changing the modal height unnecessarily", () => {
-  assert.match(modal, /SAVING RESULT/);
+  assert.doesNotMatch(modal, /SAVING RESULT/);
+  assert.doesNotMatch(modal, /min-h-\[13px\]|statusMessage \|\|/);
+  assert.match(modal, /flex flex-col items-center justify-center gap-1 px-4 py-3/);
   assert.match(modal, /SCORE NOT SUBMITTED/);
   assert.match(modal, /RETRY SUBMISSION/);
   assert.match(modal, /PREVIEW ONLY/);
