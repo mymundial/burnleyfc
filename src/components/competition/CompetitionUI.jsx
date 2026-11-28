@@ -151,15 +151,15 @@ export function CompetitionRegistrationModal({ onClose, onRegister, onStartRecov
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <div className={`${INNER} flex flex-col gap-2 p-3`}>
         <FormInput icon={<AtIcon />} type="email" aria-label="Email address" placeholder="EMAIL ADDRESS" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} required autoComplete="email" autoCapitalize="off" spellCheck={false} />
-        <div className="my-2 flex w-full items-center justify-center gap-2 rounded-[0.9rem] px-1 text-center">
-          <input id="burnley-terms-consent" type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} aria-required="true" className="h-4 w-4 shrink-0 cursor-pointer accent-[#7EC6F1]" />
-          <div className="home-copy-bold text-[clamp(10px,2.7vw,12px)] uppercase leading-[1.3] tracking-[0.04em] text-[#F5F1E8]">
-            <label htmlFor="burnley-terms-consent" className="cursor-pointer">I AGREE TO THE </label>
-            <button type="button" className="cursor-pointer text-[#8FD0F2] underline underline-offset-[3px] decoration-[#8FD0F2]/75" onClick={() => { setError(""); setView("terms"); }}>TERMS AND CONDITIONS</button>
-          </div>
-        </div>
       </div>
       {error && <p role="alert" className="text-center home-copy-bold text-[12px] uppercase leading-tight text-[#F7D117]">{error}</p>}
+      <div className="-mt-1 flex w-full items-center justify-center gap-2 px-1 text-center">
+        <input id="burnley-terms-consent" type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} aria-required="true" className="h-4 w-4 shrink-0 cursor-pointer accent-[#7EC6F1]" />
+        <div className="home-copy-bold text-[clamp(10px,2.7vw,12px)] uppercase leading-[1.3] tracking-[0.04em] text-[#F5F1E8]">
+          <label htmlFor="burnley-terms-consent" className="cursor-pointer">I AGREE TO THE </label>
+          <button type="button" className="cursor-pointer text-[#8FD0F2] underline underline-offset-[3px] decoration-[#8FD0F2]/75" onClick={() => { setError(""); setView("terms"); }}>TERMS AND CONDITIONS</button>
+        </div>
+      </div>
       <button type="submit" disabled={saving || !formReady} className={`${BLUE_BUTTON} disabled:cursor-not-allowed disabled:opacity-50`}>{saving ? "REGISTERING..." : "SUBMIT"}</button>
     </form>
   </ModalFrame>;
