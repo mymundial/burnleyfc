@@ -20,16 +20,17 @@ test("welcome-back and email-only registration panels fit their content", () => 
   assert.doesNotMatch(registration, /entrySized/);
 });
 
-test("welcome panel is username-free, and NOT YOU appears below CONTINUE", () => {
+test("welcome panel shows the signed-in email, and NOT YOU remains below CONTINUE", () => {
   const panelStart = welcome.indexOf("${INNER}");
   const panelEnd = welcome.indexOf("</div>", panelStart);
-  const greeting = welcome.indexOf("READY FOR ANOTHER GO?");
+  const greeting = welcome.indexOf('{email || "VERIFYING ACCOUNT..."}');
   const continueButton = welcome.indexOf("onClick={onContinue}");
   const switchButton = welcome.indexOf(">NOT YOU?</button>");
   assert.ok(panelStart !== -1 && panelEnd !== -1);
   assert.ok(panelStart < greeting && greeting < panelEnd);
   assert.ok(panelEnd < continueButton && continueButton < switchButton);
-  assert.match(welcome, /home-copy-bold text-center text-\[clamp\(21px,6vw,28px\)\] uppercase leading-tight text-\[#F5F1E8\]">READY FOR ANOTHER GO\?/);
+  assert.match(welcome, /home-copy-bold w-full text-center \$\{emailSize\}/);
+  assert.match(welcome, /overflowWrap: "anywhere"/);
   assert.doesNotMatch(welcome, /username/i);
   assert.match(welcome, /onClick=\{onContinue\}/);
   assert.match(welcome, /onClick=\{onSwitchPlayer\}/);

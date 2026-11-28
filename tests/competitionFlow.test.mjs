@@ -107,7 +107,8 @@ test("email-only registration, consent, private identifiers and existing email u
   assert.equal(top.data.statistics.totalUniquePlayers, 0);
   assert.ok(!JSON.stringify(top.data).includes("jerry@example.com"));
   assert.ok(!("top5" in top.data));
-  assert.deepEqual((await invoke("GET", null, jerry.data.token, { action: "session" })).data, { fixtureId: process.env.COMPETITION_FIXTURE_ID });
+  assert.deepEqual((await invoke("GET", null, jerry.data.token, { action: "session" })).data, { fixtureId: process.env.COMPETITION_FIXTURE_ID, email: "jerry@example.com" });
+  assert.ok(!JSON.stringify((await invoke("GET")).data).includes("jerry@example.com"));
   assert.equal((await invoke("GET", null, "tampered", { action: "session" })).code, 401);
 });
 
@@ -181,7 +182,7 @@ test("email verification recovers original account without a username and preser
   assert.ok(!("username" in recovery.data));
   assert.equal(stores.burnleyMatchdayParticipants.size, 5);
   assert.equal(player("jerry@example.com").matchesCompleted.integerValue, before.matchesCompleted.integerValue);
-  assert.deepEqual((await invoke("GET", null, recovery.data.token, { action: "session" })).data, { fixtureId: process.env.COMPETITION_FIXTURE_ID });
+  assert.deepEqual((await invoke("GET", null, recovery.data.token, { action: "session" })).data, { fixtureId: process.env.COMPETITION_FIXTURE_ID, email: "jerry@example.com" });
 });
 
 test("historical usernames stay private even if already present in Firestore", async () => {

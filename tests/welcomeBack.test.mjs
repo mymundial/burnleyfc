@@ -34,12 +34,14 @@ test("blocked storage and preview entries are handled without inventing a saved 
   assert.equal(loadRememberedEntrant(store), null);
 });
 
-test("welcome-back and registration are identity-free, while session validation remains", () => {
+test("welcome-back shows the account's own verified email without restoring usernames", () => {
   const ui = readFileSync(new URL("../src/components/competition/CompetitionUI.jsx", import.meta.url), "utf8");
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   const welcome = ui.split("export function CompetitionWelcomeBackModal")[1].split("export function CompetitionRegistrationModal")[0];
   assert.match(welcome, /<ModalHeader title="WELCOME BACK" onClose=\{onClose\}/);
-  assert.match(welcome, /READY FOR ANOTHER GO\?/);
+  assert.doesNotMatch(welcome, /READY FOR ANOTHER GO\?/);
+  assert.match(welcome, /\{email \|\| "VERIFYING ACCOUNT\.\.\."\}/);
+  assert.match(welcome, /overflowWrap: "anywhere"/);
   assert.doesNotMatch(welcome, /username|\{entrant\./i);
   assert.match(welcome, /onClick=\{onSwitchPlayer\}/);
   assert.match(welcome, /onClick=\{onContinue\}/);
@@ -47,6 +49,8 @@ test("welcome-back and registration are identity-free, while session validation 
   assert.match(ui, /validEmail && termsAccepted/);
   assert.match(app, /loadRememberedEntrant\(undefined, info.fixtureId\)/);
   assert.match(app, /validateCompetitionSession\(entrant.token\)/);
+  assert.match(app, /validateCompetitionSession\(saved.token\)/);
+  assert.match(app, /email=\{welcomeEmail\}/);
   assert.match(app, /forgetRememberedEntrant\(undefined, fixtureId\)/);
   assert.match(app, /rememberEntrant\(nextEntrant\)/);
 });

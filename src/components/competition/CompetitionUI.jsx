@@ -64,12 +64,13 @@ function FormInput({ icon, ...props }) {
   </label>;
 }
 
-export function CompetitionWelcomeBackModal({ onContinue, onSwitchPlayer, onClose, busy = false, error = "" }) {
+export function CompetitionWelcomeBackModal({ email = "", onContinue, onSwitchPlayer, onClose, busy = false, error = "" }) {
+  const emailSize = email.length > 36 ? "text-[clamp(13px,3.7vw,17px)]" : email.length > 24 ? "text-[clamp(16px,4.5vw,20px)]" : "text-[clamp(19px,5.3vw,25px)]";
   return <ModalFrame label="Welcome back to the competition">
     <ModalHeader title="WELCOME BACK" onClose={onClose} />
     <div className="flex flex-col gap-2">
       <div className={`${INNER} flex flex-col items-center justify-center gap-2 p-4`}>
-        <p className="home-copy-bold text-center text-[clamp(21px,6vw,28px)] uppercase leading-tight text-[#F5F1E8]">READY FOR ANOTHER GO?</p>
+        <p className={`home-copy-bold w-full text-center ${emailSize} leading-tight text-[#F5F1E8]`} style={{ overflowWrap: "anywhere" }}>{email || "VERIFYING ACCOUNT..."}</p>
       </div>
       <button type="button" onClick={onContinue} disabled={busy} className={BLUE_BUTTON}>{busy ? "CHECKING..." : "CONTINUE"}</button>
       {error && <p role="alert" className="home-copy-bold text-center text-[12px] uppercase text-[#F7D117]">{error}</p>}

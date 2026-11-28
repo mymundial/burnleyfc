@@ -23,6 +23,7 @@ export default function App() {
   const [availability, setAvailability] = useState(null);
   const [welcomeBusy, setWelcomeBusy] = useState(false);
   const [welcomeError, setWelcomeError] = useState("");
+  const [welcomeEmail, setWelcomeEmail] = useState("");
   const [recoveryLink, setRecoveryLink] = useState(null);
   const [score, setScore] = useState([0, 0]);
   const [matchResult, setMatchResult] = useState(null);
@@ -70,6 +71,7 @@ export default function App() {
     setWelcomeOpen(false);
     setWelcomeBusy(false);
     setWelcomeError("");
+    setWelcomeEmail("");
   };
   const goHome = () => resetMatch("home");
   const startPractice = () => resetMatch("practice");
@@ -85,8 +87,25 @@ export default function App() {
       }
       const saved = loadRememberedEntrant(undefined, info.fixtureId);
       setEntrant(saved);
-      if (saved) setWelcomeOpen(true);
-      else setRegistrationOpen(true);
+      if (saved) {
+        try {
+          // Fetch only the signed-in player's email after validating their
+          // saved token. Do not cache personal details in localStorage.
+          const session = await validateCompetitionSession(saved.token);
+          if (typeof session.email !== "string" || !session.email) throw new Error("ACCOUNT EMAIL UNAVAILABLE");
+          setWelcomeEmail(session.email);
+          setWelcomeOpen(true);
+        } catch (error) {
+          if (error.status === 401) {
+            forgetRememberedEntrant(undefined, info.fixtureId);
+            setEntrant(null);
+            setRegistrationOpen(true);
+          } else {
+            setWelcomeError("COULD NOT VERIFY ENTRY. PLEASE TRY AGAIN.");
+            setWelcomeOpen(true);
+          }
+        }
+      } else setRegistrationOpen(true);
     } catch {
       // Vite dev mode has no server functions. Permit UI-only previews, but
       // never pretend an unrecorded score has been entered officially.
@@ -100,6 +119,14 @@ export default function App() {
     setWelcomeError("");
     try {
       const verified = await validateCompetitionSession(entrant.token);
+      if (typeof verified.email !== "string" || !verified.email) throw new Error("ACCOUNT EMAIL UNAVAILABLE");
+      // On a failed initial lookup, let the player confirm the recovered
+      // account before CONTINUE launches the match.
+      if (!welcomeEmail) {
+        setWelcomeEmail(verified.email);
+        setWelcomeBusy(false);
+        return;
+      }
       const nextEntrant = { token: entrant.token, fixtureId: verified.fixtureId, preview: false };
       setEntrant(nextEntrant);
       rememberEntrant(nextEntrant);
@@ -213,6 +240,7 @@ export default function App() {
       schedule={schedule}
     />}
     {welcomeOpen && entrant && <CompetitionWelcomeBackModal
+      email={welcomeEmail}
       onContinue={continueCompetition}
       onSwitchPlayer={switchPlayer}
       onClose={() => setWelcomeOpen(false)}

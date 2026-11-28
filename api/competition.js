@@ -292,8 +292,10 @@ export default async function handler(req, res) {
     config();
     const action = req.method === "GET" ? String(req.query?.action || "") : "";
     if (req.method === "GET" && action === "session") {
-      await requireRegistered(tokenToId(req.headers.authorization));
-      return res.status(200).json({ fixtureId: config().fixture });
+      // Only reveal this account's email to its authenticated session.
+      // Public rankings and fixture information remain identity-free.
+      const person = await requireRegistered(tokenToId(req.headers.authorization));
+      return res.status(200).json({ fixtureId: config().fixture, email: person.email });
     }
     if (req.method === "GET") {
       const participant = req.headers.authorization ? tokenToId(req.headers.authorization) : null;
