@@ -40,7 +40,7 @@ function ModalHeader({ title, onClose }) {
 // and the menu begins just below the goal line. Both percentages are measured
 // from the PITCH, never the scoreboard or the complete game viewport.
 const HOME_GOAL_LINE_PERCENT = MC_SELECTION_LAYOUT.goalTopPercent + MC_SELECTION_LAYOUT.goalHeightPercent;
-const HOME_BADGE_CENTER_Y = `${(HOME_GOAL_LINE_PERCENT - MC_SELECTION_LAYOUT.adBoardHeightPercent) / 2}%`;
+const HOME_BADGE_CENTER_Y = `${(HOME_GOAL_LINE_PERCENT - MC_SELECTION_LAYOUT.adBoardHeightPercent) * 0.6}%`;
 const HOME_MENU_TOP = `calc(${HOME_GOAL_LINE_PERCENT}% + 20px)`;
 
 export function CompetitionHomeOverlay({ onCompetition, onPractice, showButtons = true }) {
