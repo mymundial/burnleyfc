@@ -48,7 +48,7 @@ export function CompetitionHomeOverlay({ onCompetition, onPractice, showButtons 
     <div className="absolute left-1/2 z-[1] flex h-[clamp(95px,16dvh,145px)] w-[45%] -translate-x-1/2 -translate-y-1/2 items-center justify-center" style={{ top: HOME_BADGE_CENTER_Y }}>
       <div aria-hidden="true" className="absolute h-[74%] w-[70%] rounded-full bg-[#F7D117]/12 blur-3xl" />
       <div className="relative h-full max-w-full" style={{ aspectRatio: "500 / 574" }}>
-        <img src={BURNLEY_CREST} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.33)]" />
+        <img src={BURNLEY_CREST} alt="" draggable={false} className="absolute left-1/2 top-1/2 h-[90%] w-[90%] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.33)]" />
         <img src={FESTIVE_CREST_HAT} alt="" aria-hidden="true" draggable={false} className="pointer-events-none absolute z-[2] max-w-none" style={{ left: "24%", top: "-26%", width: "95%", height: "auto" }} />
       </div>
     </div>
